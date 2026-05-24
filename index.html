@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>神偷模拟器？</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: #0f172a;
+            font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 16px;
+            color: #e2e8f0;
+        }
+        .container {
+            max-width: 750px;
+            margin: 0 auto;
+        }
+        .card {
+            background: #1e293b;
+            border-radius: 28px;
+            padding: 20px;
+            margin-bottom: 18px;
+            border: 1px solid #334155;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin: 0 0 6px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: #3b82f6;
+            font-size: 0.7rem;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-weight: normal;
+        }
+        .sub {
+            color: #94a3b8;
+            font-size: 0.8rem;
+            margin-bottom: 20px;
+            border-left: 3px solid #3b82f6;
+            padding-left: 12px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .url-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        input, select {
+            flex: 1;
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 12px 16px;
+            border-radius: 48px;
+            color: white;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        input:focus, select:focus {
+            border-color: #3b82f6;
+        }
+        button {
+            background: #3b82f6;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 48px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        button:active {
+            transform: scale(0.97);
+            background: #2563eb;
+        }
+        button.secondary {
+            background: #334155;
+        }
+        button.danger {
+            background: #dc2626;
+        }
+        .proxy-select {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 48px;
+            padding: 12px 16px;
+            color: white;
+        }
+        .status {
+            background: #0f172a;
+            padding: 12px 16px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            margin-top: 12px;
+            border-left: 3px solid #3b82f6;
+        }
+        .status.error {
+            border-left-color: #dc2626;
+            color: #fca5a5;
+        }
+        .status.success {
+            border-left-color: #22c55e;
+        }
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: #0f172a;
+            border-radius: 20px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+        }
+        .stat {
+            background: #1e293b;
+            padding: 5px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+        }
+        .stat span {
+            font-weight: 700;
+            color: #3b82f6;
+            margin-left: 4px;
+        }
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .filter-btn {
+            background: #334155;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            color: #e2e8f0;
+        }
+        .filter-btn.active {
+            background: #3b82f6;
+            color: white;
+        }
+        .resource-list {
+            max-height: 55vh;
+            overflow-y: auto;
+        }
+        .resource-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .resource-info {
+            flex: 2;
+            min-width: 180px;
+        }
+        .resource-type {
+            display: inline-block;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-right: 8px;
+        }
+        .type-js { background: #fef3c7; color: #92400e; }
+        .type-css { background: #dbeafe; color: #1e3a8a; }
+        .type-json { background: #dcfce7; color: #166534; }
+        .type-asset { background: #e0f2fe; color: #0369a1; }
+        .resource-url {
+            font-family: monospace;
+            font-size: 0.7rem;
+            word-break: break-all;
+            color: #94a3b8;
+        }
+        .action-btns {
+            display: flex;
+            gap: 6px;
+        }
+        .small-btn {
+            background: #334155;
+            border: none;
+            font-size: 0.65rem;
+            padding: 5px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            color: #e2e8f0;
+        }
+        .small-btn:active { background: #475569; }
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: #64748b;
+        }
+        .help-text {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top: 8px;
+        }
+        .login-hint {
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+        .inline-browser {
+            background: #0f172a;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-top: 12px;
+            border: 1px solid #334155;
+        }
+        .browser-bar {
+            background: #1e293b;
+            padding: 10px 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .browser-bar input {
+            flex: 1;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 30px;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+        }
+        .browser-bar button {
+            padding: 8px 14px;
+            font-size: 0.7rem;
+        }
+        iframe {
+            width: 100%;
+            height: 450px;
+            border: none;
+            background: white;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.6rem;
+            color: #64748b;
+            margin-top: 20px;
+        }
+        @media (max-width: 550px) {
+            .resource-item { flex-direction: column; align-items: flex-start; }
+            .action-btns { align-self: flex-end; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <h1>🤖 全自动资源抓取器 <span class="badge">CORS代理 · 自动抓取</span></h1>
+        <div class="sub">⚡ 使用反向代理绕过跨域限制，自动抓取网页中的所有 JS/CSS/Manifest/图片资源。<br>📌 支持登录：在下方浏览器中登录后，点击「自动抓取当前页面」即可！</div>
+        
+        <div class="input-group">
+            <div class="url-row">
+                <input type="text" id="targetUrl" placeholder="https://example.com" value="https://httpbin.org/html">
+                <button id="fetchBtn">🚀 自动抓取</button>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <span style="font-size:0.7rem;">🌐 代理服务器:</span>
+                <select id="proxySelect" class="proxy-select">
+                    <option value="https://api.allorigins.win/raw?url=">AllOrigins (稳定)</option>
+                    <option value="https://cors-anywhere.herokuapp.com/">CORS Anywhere</option>
+                    <option value="https://api.codetabs.com/v1/proxy?quest=">CodeTabs Proxy</option>
+                    <option value="https://thingproxy.freeboard.io/fetch/">ThingProxy</option>
+                </select>
+            </div>
+            <div id="statusMsg" class="status">💡 输入网址点击「自动抓取」，或使用下方浏览器登录后点击「抓取当前页面」</div>
+        </div>
+    </div>
+
+    <!-- 内嵌浏览器用于登录 -->
+    <div class="card" style="padding: 0; overflow: hidden;">
+        <div style="padding: 16px 20px 0 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <strong>🌍 内嵌浏览器 (可登录)</strong>
+                <div>
+                    <button id="captureIframeBtn" style="background: #22c55e; margin-right: 8px;">📸 抓取当前页面资源</button>
+                    <button id="syncUrlBtn" class="secondary" style="background:#334155;">🔄 同步URL到上方</button>
+                </div>
+            </div>
+            <div class="help-text">🔐 在此浏览器中完成登录 → 登录后点击「抓取当前页面资源」→ 自动提取所有JS/CSS/Manifest</div>
+        </div>
+        <div class="inline-browser">
+            <div class="browser-bar">
+                <button id="iframeBackBtn" style="background:#334155; padding:6px 12px;">◀</button>
+                <button id="iframeForwardBtn" style="background:#334155; padding:6px 12px;">▶</button>
+                <button id="iframeRefreshBtn" style="background:#334155; padding:6px 12px;">🔄</button>
+                <input type="text" id="iframeUrlInput" placeholder="输入网址" style="flex:1;">
+                <button id="iframeGoBtn">前往</button>
+            </div>
+            <iframe id="browserFrame" sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-modals allow-top-navigation-by-user-activation allow-popups-to-escape-sandbox allow-downloads"></iframe>
+        </div>
+    </div>
+
+    <div id="statsPanel" style="display: none;">
+        <div class="stats">
+            <div class="stat">📦 总资源: <span id="totalCount">0</span></div>
+            <div class="stat">📜 JS: <span id="jsCount">0</span></div>
+            <div class="stat">🎨 CSS: <span id="cssCount">0</span></div>
+            <div class="stat">🗂️ JSON/Manifest: <span id="jsonCount">0</span></div>
+            <div class="stat">🖼️ Asset: <span id="assetCount">0</span></div>
+        </div>
+    </div>
+
+    <div class="card" style="padding: 0; overflow: hidden;">
+        <div style="padding: 16px 20px 0 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <strong>📁 抓取的资源档案</strong>
+                <div class="filter-bar" style="margin:0; padding:0;">
+                    <button data-filter="all" class="filter-btn active">全部</button>
+                    <button data-filter="js" class="filter-btn">JS</button>
+                    <button data-filter="css" class="filter-btn">CSS</button>
+                    <button data-filter="json" class="filter-btn">JSON/Manifest</button>
+                    <button data-filter="asset" class="filter-btn">Asset</button>
+                </div>
+            </div>
+        </div>
+        <div id="resourceList" class="resource-list" style="padding: 0 20px 16px 20px;">
+            <div class="empty-state">✨ 点击「自动抓取」或在内嵌浏览器中登录后点击「抓取当前页面资源」</div>
+        </div>
+    </div>
+    <footer>✅ 使用CORS代理自动获取HTML并解析资源，支持登录后抓取（iframe内登录后点击抓取）</footer>
+</div>
+
+<script>
+    // DOM 元素
+    const targetUrlInput = document.getElementById('targetUrl');
+    const fetchBtn = document.getElementById('fetchBtn');
+    const proxySelect = document.getElementById('proxySelect');
+    const statusDiv = document.getElementById('statusMsg');
+    const captureIframeBtn = document.getElementById('captureIframeBtn');
+    const syncUrlBtn = document.getElementById('syncUrlBtn');
+    const browserFrame = document.getElementById('browserFrame');
+    const iframeUrlInput = document.getElementById('iframeUrlInput');
+    const iframeBackBtn = document.getElementById('iframeBackBtn');
+    const iframeForwardBtn = document.getElementById('iframeForwardBtn');
+    const iframeRefreshBtn = document.getElementById('iframeRefreshBtn');
+    const iframeGoBtn = document.getElementById('iframeGoBtn');
+    
+    let currentAssets = [];
+    let currentFilter = 'all';
+
+    function setStatus(msg, isError = false, isSuccess = false) {
+        statusDiv.innerHTML = msg;
+        statusDiv.className = 'status';
+        if (isError) statusDiv.classList.add('error');
+        else statusDiv.classList.remove('error');
+        if (isSuccess) statusDiv.classList.add('success');
+        else statusDiv.classList.remove('success');
+    }
+
+    function getResourceType(url) {
+        const lower = url.toLowerCase();
+        if (lower.includes('.js') && !lower.includes('.json')) return 'js';
+        if (lower.includes('.css')) return 'css';
+        if (lower.includes('.json') || lower.includes('manifest') || lower.includes('.webmanifest')) return 'json';
+        if (lower.match(/\.(png|jpg|jpeg|gif|webp|svg|ico|avif|bmp|woff2?|ttf|eot|otf|mp4|webm|pdf)$/i)) return 'asset';
+        return 'asset';
+    }
+
+    function toAbsoluteUrl(href, baseUrl) {
+        if (!href || href === '') return null;
+        if (href.startsWith('http://') || href.startsWith('https://')) return href;
+        if (href.startsWith('//')) return 'https:' + href;
+        try {
+            return new URL(href, baseUrl).href;
+        } catch(e) { return null; }
+    }
+
+    function extractResourcesFromHTML(html, pageUrl) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        let baseUrl = pageUrl;
+        const baseTag = doc.querySelector('base[href]');
+        if (baseTag) {
+            try {
+                baseUrl = new URL(baseTag.getAttribute('href'), pageUrl).href;
+            } catch(e) {}
+        }
+        
+        const resourcesMap = new Map();
+        
+        function addResource(url, forcedType) {
+            if (!url) return;
+            const absolute = toAbsoluteUrl(url, baseUrl);
+            if (!absolute || absolute.startsWith('data:')) return;
+            const type = forcedType || getResourceType(absolute);
+            if (!resourcesMap.has(absolute)) {
+                resourcesMap.set(absolute, type);
+            }
+        }
+        
+        // scripts
+        doc.querySelectorAll('script[src]').forEach(el => addResource(el.getAttribute('src'), 'js'));
+        // stylesheets
+        doc.querySelectorAll('link[rel="stylesheet"]').forEach(el => addResource(el.getAttribute('href'), 'css'));
+        // manifest
+        doc.querySelectorAll('link[rel="manifest"]').forEach(el => addResource(el.getAttribute('href'), 'json'));
+        // images
+        doc.querySelectorAll('img[src]').forEach(el => addResource(el.getAttribute('src'), 'asset'));
+        // icons
+        doc.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(el => addResource(el.getAttribute('href'), 'asset'));
+        // preload
+        doc.querySelectorAll('link[rel="preload"][as]').forEach(el => {
+            let as = el.getAttribute('as');
+            let href = el.getAttribute('href');
+            if (href) {
+                if (as === 'style') addResource(href, 'css');
+                else if (as === 'script') addResource(href, 'js');
+                else addResource(href, 'asset');
+            }
+        });
+        
+        return Array.from(resourcesMap.entries()).map(([url, type]) => ({ url, type }));
+    }
+
+    // 通过代理获取网页
+    async function fetchViaProxy(url) {
+        let proxyUrl = proxySelect.value;
+        let fullUrl;
+        if (proxyUrl.includes('raw?url=')) {
+            fullUrl = proxyUrl + encodeURIComponent(url);
+        } else if (proxyUrl.includes('cors-anywhere')) {
+            fullUrl = proxyUrl + url;
+        } else if (proxyUrl.includes('codetabs')) {
+            fullUrl = proxyUrl + encodeURIComponent(url);
+        } else if (proxyUrl.includes('thingproxy')) {
+            fullUrl = proxyUrl + encodeURIComponent(url);
+        } else {
+            fullUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+        }
+        
+        const response = await fetch(fullUrl);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return await response.text();
+    }
+
+    // 主抓取函数
+    async function fetchAndAnalyze(url) {
+        if (!url.startsWith('http')) {
+            url = 'https://' + url;
+            targetUrlInput.value = url;
+        }
+        setStatus(`⏳ 通过代理获取: ${url} ...`);
+        try {
+            const html = await fetchViaProxy(url);
+            setStatus(`✅ 获取成功，正在解析资源...`);
+            const assets = extractResourcesFromHTML(html, url);
+            if (assets.length === 0) {
+                setStatus(`⚠️ 未发现资源链接，页面可能没有 script/link 标签`, true);
+            } else {
+                currentAssets = assets;
+                setStatus(`✅ 抓取完成！共发现 ${assets.length} 个资源 (JS/CSS/Manifest等)`, false, true);
+                updateUI();
+            }
+        } catch (err) {
+            setStatus(`❌ 抓取失败: ${err.message}。尝试更换代理服务器或检查网址`, true);
+            console.error(err);
+        }
+    }
+
+    // 从 iframe 抓取（登录后使用）
+    async function captureFromIframe() {
+        try {
+            const iframeDoc = browserFrame.contentDocument || browserFrame.contentWindow?.document;
+            if (!iframeDoc) {
+                setStatus(`❌ 无法访问iframe内容，可能是跨域限制。请改用上方的「自动抓取」功能`, true);
+                return;
+            }
+            const currentUrl = browserFrame.contentWindow.location.href;
+            if (!currentUrl || currentUrl === 'about:blank') {
+                setStatus(`❌ iframe未加载任何页面，请先在浏览器中输入网址并登录`, true);
+                return;
+            }
+            setStatus(`🔍 正在分析 iframe 中的页面: ${currentUrl}`);
+            
+            // 克隆整个文档结构
+            const html = '<!DOCTYPE html>\n' + iframeDoc.documentElement.outerHTML;
+            const assets = extractResourcesFromHTML(html, currentUrl);
+            if (assets.length === 0) {
+                setStatus(`⚠️ 未从当前页面提取到资源`, false);
+            } else {
+                currentAssets = assets;
+                setStatus(`✅ 成功抓取 ${assets.length} 个资源 (包含登录后加载的)`, false, true);
+                updateUI();
+            }
+        } catch (err) {
+            setStatus(`❌ 抓取失败: ${err.message}。由于跨域限制，某些网站无法通过 iframe 访问，请尝试使用上方的「自动抓取」功能`, true);
+        }
+    }
+
+    function updateUI() {
+        let js=0, css=0, json=0, asset=0;
+        currentAssets.forEach(a => {
+            if(a.type === 'js') js++;
+            else if(a.type === 'css') css++;
+            else if(a.type === 'json') json++;
+            else asset++;
+        });
+        document.getElementById('totalCount').innerText = currentAssets.length;
+        document.getElementById('jsCount').innerText = js;
+        document.getElementById('cssCount').innerText = css;
+        document.getElementById('jsonCount').innerText = json;
+        document.getElementById('assetCount').innerText = asset;
+        document.getElementById('statsPanel').style.display = currentAssets.length > 0 ? 'block' : 'none';
+        renderList();
+    }
+
+    function renderList() {
+        const container = document.getElementById('resourceList');
+        let filtered = [...currentAssets];
+        if(currentFilter === 'js') filtered = filtered.filter(a => a.type === 'js');
+        else if(currentFilter === 'css') filtered = filtered.filter(a => a.type === 'css');
+        else if(currentFilter === 'json') filtered = filtered.filter(a => a.type === 'json');
+        else if(currentFilter === 'asset') filtered = filtered.filter(a => a.type === 'asset');
+        
+        if(filtered.length === 0) {
+            container.innerHTML = `<div class="empty-state">📭 暂无${currentFilter !== 'all' ? currentFilter.toUpperCase() : ''}资源</div>`;
+            return;
+        }
+        
+        let html = '';
+        filtered.forEach(res => {
+            const typeClass = `type-${res.type === 'json' ? 'json' : (res.type === 'js' ? 'js' : (res.type === 'css' ? 'css' : 'asset'))}`;
+            const typeLabel = res.type === 'js' ? 'JS' : (res.type === 'css' ? 'CSS' : (res.type === 'json' ? '📄 JSON/Manifest' : '🖼️ Asset'));
+            const fileName = decodeURIComponent(res.url.split('/').pop() || 'resource').substring(0, 40);
+            const shortUrl = res.url.length > 60 ? res.url.substring(0, 57) + '...' : res.url;
+            html += `
+                <div class="resource-item">
+                    <div class="resource-info">
+                        <span class="resource-type ${typeClass}">${typeLabel}</span>
+                        <div class="resource-url">📄 ${escapeHtml(fileName)}</div>
+                        <div class="resource-url" style="font-size:0.65rem;">🔗 ${escapeHtml(shortUrl)}</div>
+                    </div>
+                    <div class="action-btns">
+                        <button class="small-btn" data-url="${escapeHtml(res.url)}" data-action="open">🔗 打开</button>
+                        <button class="small-btn" data-url="${escapeHtml(res.url)}" data-action="copy">📋 复制</button>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+        
+        container.querySelectorAll('.small-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const action = btn.getAttribute('data-action');
+                const url = btn.getAttribute('data-url');
+                if(action === 'open') window.open(url, '_blank');
+                else if(action === 'copy') {
+                    navigator.clipboard.writeText(url).then(() => setStatus(`✅ 已复制: ${url.substring(0,60)}`));
+                }
+            });
+        });
+    }
+    
+    function escapeHtml(str) { return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+
+    // iframe 控制
+    function loadIframeUrl(url) {
+        if (!url.startsWith('http')) url = 'https://' + url;
+        browserFrame.src = url;
+        iframeUrlInput.value = url;
+        setStatus(`🌐 正在加载: ${url}，登录后点击「抓取当前页面资源」`);
+    }
+    
+    iframeGoBtn.addEventListener('click', () => loadIframeUrl(iframeUrlInput.value));
+    iframeBackBtn.addEventListener('click', () => { try { browserFrame.contentWindow.history.back(); } catch(e){} });
+    iframeForwardBtn.addEventListener('click', () => { try { browserFrame.contentWindow.history.forward(); } catch(e){} });
+    iframeRefreshBtn.addEventListener('click', () => { try { browserFrame.contentWindow.location.reload(); } catch(e){ browserFrame.src = browserFrame.src; } });
+    
+    browserFrame.addEventListener('load', () => {
+        try {
+            const loc = browserFrame.contentWindow.location.href;
+            iframeUrlInput.value = loc;
+        } catch(e) {}
+    });
+    
+    // 事件绑定
+    fetchBtn.addEventListener('click', () => fetchAndAnalyze(targetUrlInput.value));
+    captureIframeBtn.addEventListener('click', captureFromIframe);
+    syncUrlBtn.addEventListener('click', () => {
+        try {
+            const url = browserFrame.contentWindow.location.href;
+            if (url && url !== 'about:blank') {
+                targetUrlInput.value = url;
+                setStatus(`✅ 已同步URL: ${url}`);
+            }
+        } catch(e) { setStatus(`无法获取iframe URL`, true); }
+    });
+    
+    // 过滤器
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.getAttribute('data-filter');
+            renderList();
+        });
+    });
+    
+    // 默认加载示例
+    setTimeout(() => {
+        if (browserFrame.src === '' || browserFrame.src === 'about:blank') {
+            browserFrame.src = 'https://httpbin.org/html';
+            iframeUrlInput.value = 'https://httpbin.org/html';
+        }
+    }, 500);
+</script>
+</body>
+</html>
