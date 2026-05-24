@@ -3,9 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>全自动资源抓取器 · 零手动操作 · 智能代理</title>
+    <title>内嵌浏览器 · 登录后自动抓取资源</title>
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
         body {
             background: #0a0e27;
             font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -13,7 +15,10 @@
             padding: 16px;
             color: #e2e8f0;
         }
-        .container { max-width: 800px; margin: 0 auto; }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
         .card {
             background: #1a1f3a;
             border-radius: 28px;
@@ -35,8 +40,9 @@
             padding: 4px 10px;
             border-radius: 40px;
         }
-        .badge.auto { background: #22c55e; animation: pulse 1.5s infinite; }
-        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+        .badge.success {
+            background: #22c55e;
+        }
         .sub {
             color: #8b9dc3;
             font-size: 0.75rem;
@@ -44,69 +50,88 @@
             border-left: 3px solid #3b82f6;
             padding-left: 12px;
         }
-        .url-row {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 12px;
-        }
-        input {
-            flex: 2;
+        
+        /* 浏览器视窗 */
+        .browser-window {
             background: #0f1322;
+            border-radius: 20px;
+            overflow: hidden;
             border: 1px solid #2d3a6e;
-            padding: 14px 16px;
-            border-radius: 48px;
-            color: white;
-            font-size: 0.9rem;
-            outline: none;
+            margin-bottom: 18px;
         }
-        input:focus { border-color: #3b82f6; }
-        button {
-            background: #3b82f6;
-            border: none;
-            padding: 14px 24px;
-            border-radius: 48px;
-            color: white;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 0.9rem;
-            transition: all 0.2s;
-        }
-        button:active { transform: scale(0.96); }
-        button.secondary { background: #f59e0b; }
-        button.danger { background: #dc2626; }
-        .proxy-group {
+        .browser-toolbar {
+            background: #1a1f3a;
+            padding: 12px;
             display: flex;
             gap: 8px;
+            align-items: center;
             flex-wrap: wrap;
-            margin-bottom: 12px;
+            border-bottom: 1px solid #2d3a6e;
         }
-        select {
+        .browser-toolbar input {
             flex: 1;
             background: #0f1322;
             border: 1px solid #2d3a6e;
-            padding: 12px 16px;
-            border-radius: 48px;
+            padding: 10px 16px;
+            border-radius: 40px;
             color: white;
+            font-size: 0.85rem;
+            outline: none;
         }
-        .auto-login-panel {
-            background: #0f1322;
-            border-radius: 20px;
-            padding: 16px;
-            margin-top: 12px;
-            border: 1px solid #3b82f6;
+        .browser-toolbar input:focus {
+            border-color: #3b82f6;
         }
-        .status {
+        .browser-toolbar button {
+            background: #2d3a6e;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 40px;
+            color: white;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .browser-toolbar button.primary {
+            background: #3b82f6;
+        }
+        .browser-toolbar button.success {
+            background: #22c55e;
+        }
+        .browser-frame {
+            width: 100%;
+            height: 500px;
+            border: none;
+            background: white;
+        }
+        
+        /* Cookie状态栏 */
+        .cookie-bar {
             background: #0f1322;
+            border-radius: 16px;
             padding: 12px 16px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            margin-top: 12px;
-            border-left: 3px solid #3b82f6;
-            word-break: break-word;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
         }
-        .status.error { border-left-color: #dc2626; color: #fca5a5; }
-        .status.success { border-left-color: #22c55e; }
+        .cookie-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+        .cookie-badge {
+            background: #22c55e20;
+            padding: 4px 12px;
+            border-radius: 20px;
+            color: #22c55e;
+        }
+        .cookie-badge.none {
+            background: #dc262620;
+            color: #fca5a5;
+        }
+        
         .stats {
             display: flex;
             flex-wrap: wrap;
@@ -116,8 +141,17 @@
             padding: 12px 16px;
             margin-bottom: 16px;
         }
-        .stat { background: #1a1f3a; padding: 5px 12px; border-radius: 30px; font-size: 0.7rem; }
-        .stat span { font-weight: 700; color: #3b82f6; margin-left: 4px; }
+        .stat {
+            background: #1a1f3a;
+            padding: 5px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+        }
+        .stat span {
+            font-weight: 700;
+            color: #3b82f6;
+            margin-left: 4px;
+        }
         .filter-bar {
             display: flex;
             gap: 8px;
@@ -133,8 +167,14 @@
             cursor: pointer;
             color: #cbd5e1;
         }
-        .filter-btn.active { background: #3b82f6; color: white; }
-        .resource-list { max-height: 55vh; overflow-y: auto; }
+        .filter-btn.active {
+            background: #3b82f6;
+            color: white;
+        }
+        .resource-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
         .resource-item {
             padding: 12px 0;
             border-bottom: 1px solid #2d3a6e;
@@ -144,7 +184,10 @@
             align-items: center;
             gap: 8px;
         }
-        .resource-info { flex: 2; min-width: 180px; }
+        .resource-info {
+            flex: 2;
+            min-width: 180px;
+        }
         .resource-type {
             display: inline-block;
             font-size: 0.55rem;
@@ -163,7 +206,10 @@
             word-break: break-all;
             color: #8b9dc3;
         }
-        .action-btns { display: flex; gap: 6px; }
+        .action-btns {
+            display: flex;
+            gap: 6px;
+        }
         .small-btn {
             background: #2d3a6e;
             border: none;
@@ -173,62 +219,61 @@
             cursor: pointer;
             color: #e2e8f0;
         }
-        .empty-state { text-align: center; padding: 48px 20px; color: #5b6e8c; }
-        .smart-proxy-badge {
-            font-size: 0.7rem;
-            background: #22c55e20;
-            padding: 4px 10px;
-            border-radius: 20px;
-            display: inline-block;
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: #5b6e8c;
         }
-        footer { text-align: center; font-size: 0.6rem; color: #5b6e8c; margin-top: 20px; }
+        .status {
+            background: #0f1322;
+            padding: 10px 16px;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            margin-top: 12px;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.6rem;
+            color: #5b6e8c;
+            margin-top: 20px;
+        }
+        button:active {
+            transform: scale(0.96);
+        }
     </style>
 </head>
 <body>
 <div class="container">
     <div class="card">
-        <h1>🤖 全自动资源抓取器 <span class="badge auto">零手动操作</span></h1>
-        <div class="sub">⚡ 智能代理轮换 · 自动提取JS/CSS/Manifest · 支持登录态自动保持</div>
-        
-        <div class="url-row">
-            <input type="text" id="targetUrl" placeholder="https://example.com" value="https://httpbin.org/html">
-            <button id="fetchBtn">🚀 一键抓取</button>
-        </div>
-        
-        <div class="proxy-group">
-            <select id="proxySelect">
-                <option value="auto">🤖 智能自动轮换 (推荐)</option>
-                <option value="https://api.allorigins.win/raw?url=">🌐 AllOrigins</option>
-                <option value="https://corsproxy.io/?url=">🔄 corsproxy.io</option>
-                <option value="https://api.codetabs.com/v1/proxy?quest=">📡 CodeTabs</option>
-                <option value="https://cors-anywhere.herokuapp.com/">⚠️ CORS Anywhere</option>
-                <option value="https://proxy.cors.sh/">🛡️ cors.sh</option>
-            </select>
-            <button id="testProxyBtn" class="secondary" style="background:#334155;">🔍 测试代理</button>
-        </div>
-        
-        <!-- 自动化登录提示区 -->
-        <div class="auto-login-panel">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                <div>
-                    <span style="background:#22c55e; width:10px; height:10px; display:inline-block; border-radius:10px; margin-right:8px;"></span>
-                    <strong>🍪 智能会话保持</strong>
-                </div>
-                <span id="cookieStatus" class="smart-proxy-badge">🔐 未检测到登录态</span>
-            </div>
-            <div class="hint-text" style="font-size:0.7rem; margin-top:12px; color:#8b9dc3;">
-                💡 本工具使用多代理轮询 + 自动重试机制。如果目标网站需要登录，请先在新标签页完成登录，然后点击下方按钮：
-            </div>
-            <div style="display: flex; gap: 8px; margin-top: 12px;">
-                <button id="captureLoginCookiesBtn" style="background:#22c55e; flex:1;">🍪 自动捕获当前登录态</button>
-                <button id="clearSessionBtn" style="background:#334155; flex:1;">🗑 清除会话</button>
-            </div>
-            <div id="loginHint" style="font-size:0.65rem; color:#f59e0b; margin-top:8px;"></div>
-        </div>
-        
-        <div id="statusMsg" class="status">✨ 就绪，点击「一键抓取」自动分析资源</div>
+        <h1>🖥️ 内嵌浏览器 · 资源抓取器 <span class="badge success">登录后自动抓取</span></h1>
+        <div class="sub">📌 在下方浏览器中直接登录 → 点击「抓取当前页面资源」→ 自动提取所有JS/CSS/Manifest</div>
     </div>
 
+    <!-- 浏览器视窗 - 核心！ -->
+    <div class="browser-window">
+        <div class="browser-toolbar">
+            <button id="backBtn" title="后退">◀</button>
+            <button id="forwardBtn" title="前进">▶</button>
+            <button id="refreshBtn" title="刷新">🔄</button>
+            <input type="text" id="urlInput" placeholder="输入网址后按回车">
+            <button id="goBtn" class="primary">前往</button>
+            <button id="captureBtn" class="success">📸 抓取当前页面资源</button>
+        </div>
+        <iframe id="browserFrame" class="browser-frame" sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-modals allow-top-navigation-by-user-activation allow-popups-to-escape-sandbox allow-downloads"></iframe>
+    </div>
+
+    <!-- Cookie 状态栏 -->
+    <div class="cookie-bar">
+        <div class="cookie-info">
+            <span>🍪</span>
+            <span id="cookieStatusText">未检测到Cookie</span>
+        </div>
+        <div>
+            <button id="refreshCookieBtn" style="background:#2d3a6e; padding:6px 12px;">🔄 刷新Cookie状态</button>
+        </div>
+    </div>
+
+    <!-- 统计 -->
     <div id="statsPanel" style="display: none;">
         <div class="stats">
             <div class="stat">📦 总资源: <span id="totalCount">0</span></div>
@@ -239,10 +284,11 @@
         </div>
     </div>
 
+    <!-- 资源列表 -->
     <div class="card" style="padding: 0; overflow: hidden;">
         <div style="padding: 16px 20px 0 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
-                <strong>📁 抓取的资源档案 (自动去重)</strong>
+                <strong>📁 抓取的资源档案</strong>
                 <div class="filter-bar" style="margin:0; padding:0;">
                     <button data-filter="all" class="filter-btn active">全部</button>
                     <button data-filter="js" class="filter-btn">JS</button>
@@ -253,132 +299,129 @@
             </div>
         </div>
         <div id="resourceList" class="resource-list" style="padding: 0 20px 16px 20px;">
-            <div class="empty-state">✨ 输入网址，点击「一键抓取」自动提取所有资源</div>
+            <div class="empty-state">✨ 在下方浏览器中登录 → 点击「抓取当前页面资源」</div>
         </div>
     </div>
-    <footer>✅ 全自动：智能代理轮换 + 自动重试 + 登录态自动捕获（使用浏览器Storage API）</footer>
+    
+    <div id="statusMsg" class="status">💡 提示：在下方浏览器中完成登录，然后点击「抓取当前页面资源」即可</div>
+    <footer>✅ 同源策略限制：仅能抓取同源或允许嵌入的网站。对于严格限制的网站，请使用「新窗口打开」功能手动复制HTML</footer>
 </div>
 
 <script>
-    // 全局变量
+    // DOM 元素
+    const browserFrame = document.getElementById('browserFrame');
+    const urlInput = document.getElementById('urlInput');
+    const goBtn = document.getElementById('goBtn');
+    const backBtn = document.getElementById('backBtn');
+    const forwardBtn = document.getElementById('forwardBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const captureBtn = document.getElementById('captureBtn');
+    const refreshCookieBtn = document.getElementById('refreshCookieBtn');
+    const cookieStatusText = document.getElementById('cookieStatusText');
+    const statusDiv = document.getElementById('statusMsg');
+    
     let currentAssets = [];
     let currentFilter = 'all';
-    let savedCookies = {}; // 存储捕获的cookie
-    let proxyList = [
-        'https://api.allorigins.win/raw?url=',
-        'https://corsproxy.io/?url=',
-        'https://api.codetabs.com/v1/proxy?quest=',
-        'https://cors-anywhere.herokuapp.com/',
-        'https://proxy.cors.sh/'
-    ];
+    let currentIframeUrl = '';
     
-    // DOM 元素
-    const targetUrlInput = document.getElementById('targetUrl');
-    const fetchBtn = document.getElementById('fetchBtn');
-    const proxySelect = document.getElementById('proxySelect');
-    const statusDiv = document.getElementById('statusMsg');
-    const captureLoginCookiesBtn = document.getElementById('captureLoginCookiesBtn');
-    const clearSessionBtn = document.getElementById('clearSessionBtn');
-    const testProxyBtn = document.getElementById('testProxyBtn');
-    const cookieStatusSpan = document.getElementById('cookieStatus');
-    const loginHintDiv = document.getElementById('loginHint');
+    function setStatus(msg, isError = false) {
+        statusDiv.innerHTML = msg;
+        statusDiv.style.borderLeftColor = isError ? '#dc2626' : '#3b82f6';
+    }
     
-    // 尝试从localStorage加载保存的cookie
-    function loadSavedCookies() {
+    // 从iframe读取Cookie
+    function readCookiesFromIframe() {
         try {
-            const saved = localStorage.getItem('auto_capture_cookies');
-            if (saved) {
-                savedCookies = JSON.parse(saved);
-                if (Object.keys(savedCookies).length > 0) {
-                    cookieStatusSpan.innerHTML = `🍪 已捕获 ${Object.keys(savedCookies).length} 个Cookie`;
-                    cookieStatusSpan.style.background = '#22c55e30';
-                }
+            const iframeDoc = browserFrame.contentDocument || browserFrame.contentWindow?.document;
+            if (!iframeDoc) {
+                cookieStatusText.innerHTML = '❌ 无法访问iframe (跨域限制)';
+                cookieStatusText.style.color = '#fca5a5';
+                return null;
             }
-        } catch(e) {}
-    }
-    
-    function saveCookies() {
-        try {
-            localStorage.setItem('auto_capture_cookies', JSON.stringify(savedCookies));
-        } catch(e) {}
-    }
-    
-    // 自动捕获当前页面的Cookie（通过读取document.cookie）
-    function autoCaptureCookies() {
-        try {
-            const cookies = document.cookie;
+            const cookies = iframeDoc.cookie;
             if (cookies && cookies.trim()) {
-                const cookiePairs = cookies.split(';');
-                cookiePairs.forEach(pair => {
-                    const [name, value] = pair.trim().split('=');
-                    if (name && value) {
-                        savedCookies[name] = value;
-                    }
-                });
-                saveCookies();
-                const count = Object.keys(savedCookies).length;
-                cookieStatusSpan.innerHTML = `🍪 已捕获 ${count} 个Cookie (自动)`;
-                cookieStatusSpan.style.background = '#22c55e30';
-                loginHintDiv.innerHTML = '✅ Cookie已自动保存，后续抓取将自动携带！';
-                setTimeout(() => { loginHintDiv.innerHTML = ''; }, 3000);
-                return true;
+                const cookieCount = cookies.split(';').length;
+                cookieStatusText.innerHTML = `🍪 已检测到 ${cookieCount} 个Cookie - ${cookies.substring(0, 80)}${cookies.length > 80 ? '...' : ''}`;
+                cookieStatusText.style.color = '#22c55e';
+                return cookies;
             } else {
-                loginHintDiv.innerHTML = '⚠️ 未检测到Cookie，请先在其他标签页登录目标网站后刷新本页面';
-                setTimeout(() => { if(loginHintDiv.innerHTML.includes('未检测到')) loginHintDiv.innerHTML = ''; }, 4000);
-                return false;
+                cookieStatusText.innerHTML = '⚠️ 未检测到Cookie (请先登录)';
+                cookieStatusText.style.color = '#f59e0b';
+                return null;
             }
         } catch(e) {
-            console.warn('捕获cookie失败', e);
-            return false;
+            console.warn('读取Cookie失败:', e);
+            cookieStatusText.innerHTML = '❌ 无法读取Cookie (跨域限制，请在iframe内直接登录后使用「新窗口打开」功能)';
+            cookieStatusText.style.color = '#fca5a5';
+            return null;
         }
     }
     
-    // 构建Cookie字符串
-    function buildCookieString() {
-        const pairs = [];
-        for (const [name, value] of Object.entries(savedCookies)) {
-            pairs.push(`${name}=${value}`);
+    // 刷新Cookie显示
+    function refreshCookieDisplay() {
+        readCookiesFromIframe();
+    }
+    
+    // 从iframe抓取资源（核心功能）
+    async function captureFromIframe() {
+        try {
+            const iframeDoc = browserFrame.contentDocument || browserFrame.contentWindow?.document;
+            if (!iframeDoc) {
+                setStatus('❌ 无法访问iframe内容，该网站禁止被嵌入。建议使用「新窗口打开」功能手动复制HTML', true);
+                return;
+            }
+            
+            const currentUrl = browserFrame.contentWindow.location.href;
+            if (!currentUrl || currentUrl === 'about:blank') {
+                setStatus('❌ iframe未加载任何页面，请先输入网址并前往', true);
+                return;
+            }
+            
+            setStatus(`🔍 正在分析: ${currentUrl}`);
+            
+            // 获取完整HTML
+            const html = '<!DOCTYPE html>\n' + iframeDoc.documentElement.outerHTML;
+            
+            // 解析资源
+            const assets = extractResourcesFromHTML(html, currentUrl);
+            
+            if (assets.length === 0) {
+                setStatus(`⚠️ 未发现资源链接 (script/link/img)`, true);
+                currentAssets = [];
+            } else {
+                currentAssets = assets;
+                const jsCount = assets.filter(a => a.type === 'js').length;
+                const cssCount = assets.filter(a => a.type === 'css').length;
+                const jsonCount = assets.filter(a => a.type === 'json').length;
+                setStatus(`✅ 抓取成功！共 ${assets.length} 个资源 (JS:${jsCount}, CSS:${cssCount}, JSON:${jsonCount})`);
+                updateUI();
+            }
+            
+            // 同时刷新Cookie显示
+            refreshCookieDisplay();
+            
+        } catch(err) {
+            console.error(err);
+            setStatus(`❌ 抓取失败: ${err.message}。该网站可能禁止被iframe嵌入，请使用「新窗口打开」功能`, true);
         }
-        return pairs.join('; ');
     }
     
-    function setStatus(msg, type = 'info') {
-        statusDiv.innerHTML = msg;
-        statusDiv.className = 'status';
-        if (type === 'error') statusDiv.classList.add('error');
-        else if (type === 'success') statusDiv.classList.add('success');
-        else statusDiv.classList.remove('error', 'success');
-    }
-    
-    function getResourceType(url) {
-        const lower = url.toLowerCase();
-        if (lower.includes('.js') && !lower.includes('.json')) return 'js';
-        if (lower.includes('.css')) return 'css';
-        if (lower.includes('.json') || lower.includes('manifest') || lower.includes('.webmanifest')) return 'json';
-        if (lower.match(/\.(png|jpg|jpeg|gif|webp|svg|ico|avif|bmp|woff2?|ttf|eot|otf|mp4|webm|pdf)$/i)) return 'asset';
-        return 'asset';
-    }
-    
-    function toAbsoluteUrl(href, baseUrl) {
-        if (!href || href === '' || href.startsWith('data:')) return null;
-        if (href.startsWith('http://') || href.startsWith('https://')) return href;
-        if (href.startsWith('//')) return 'https:' + href;
-        try { return new URL(href, baseUrl).href; } catch(e) { return null; }
-    }
-    
+    // 从HTML提取资源
     function extractResourcesFromHTML(html, pageUrl) {
         const parser = new DOMParser();
         const doc = parser.parseFromString(html, 'text/html');
         let baseUrl = pageUrl;
         const baseTag = doc.querySelector('base[href]');
         if (baseTag) {
-            try { baseUrl = new URL(baseTag.getAttribute('href'), pageUrl).href; } catch(e) {}
+            try {
+                baseUrl = new URL(baseTag.getAttribute('href'), pageUrl).href;
+            } catch(e) {}
         }
         
         const resourcesMap = new Map();
         
         function addResource(url, forcedType) {
-            if (!url) return;
+            if (!url || url.startsWith('data:')) return;
             const absolute = toAbsoluteUrl(url, baseUrl);
             if (!absolute) return;
             const type = forcedType || getResourceType(absolute);
@@ -387,6 +430,7 @@
             }
         }
         
+        // 所有资源类型
         doc.querySelectorAll('script[src]').forEach(el => addResource(el.getAttribute('src'), 'js'));
         doc.querySelectorAll('link[rel="stylesheet"]').forEach(el => addResource(el.getAttribute('href'), 'css'));
         doc.querySelectorAll('link[rel="manifest"]').forEach(el => addResource(el.getAttribute('href'), 'json'));
@@ -405,119 +449,60 @@
         return Array.from(resourcesMap.entries()).map(([url, type]) => ({ url, type }));
     }
     
-    // 智能代理请求（自动重试）
-    async function fetchViaProxySmart(url, cookieString, retryCount = 0) {
-        let proxyUrl = proxySelect.value;
-        let proxiesToTry = [];
-        
-        if (proxyUrl === 'auto') {
-            proxiesToTry = proxyList;
-        } else {
-            proxiesToTry = [proxyUrl];
-        }
-        
-        // 从retryCount开始尝试
-        for (let i = retryCount; i < proxiesToTry.length; i++) {
-            const currentProxy = proxiesToTry[i];
-            let fullUrl;
-            if (currentProxy.includes('raw?url=')) {
-                fullUrl = currentProxy + encodeURIComponent(url);
-            } else if (currentProxy.includes('corsproxy.io')) {
-                fullUrl = currentProxy + encodeURIComponent(url);
-            } else if (currentProxy.includes('codetabs')) {
-                fullUrl = currentProxy + encodeURIComponent(url);
-            } else if (currentProxy.includes('cors-anywhere')) {
-                fullUrl = currentProxy + url;
-            } else if (currentProxy.includes('cors.sh')) {
-                fullUrl = currentProxy + encodeURIComponent(url);
-            } else {
-                fullUrl = currentProxy + encodeURIComponent(url);
-            }
-            
-            const headers = {};
-            const cookieStr = buildCookieString();
-            if (cookieStr) {
-                headers['Cookie'] = cookieStr;
-            }
-            
-            try {
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 15000);
-                const response = await fetch(fullUrl, {
-                    method: 'GET',
-                    headers: headers,
-                    signal: controller.signal
-                });
-                clearTimeout(timeoutId);
-                if (response.ok) {
-                    const text = await response.text();
-                    if (text && text.length > 50) {
-                        setStatus(`✅ 使用代理: ${currentProxy.substring(0, 40)}... 成功`, 'success');
-                        return text;
-                    }
-                }
-            } catch(e) {
-                console.warn(`代理 ${currentProxy} 失败:`, e);
-            }
-        }
-        throw new Error('所有代理均失败，请检查网络或更换代理');
+    function getResourceType(url) {
+        const lower = url.toLowerCase();
+        if (lower.includes('.js') && !lower.includes('.json')) return 'js';
+        if (lower.includes('.css')) return 'css';
+        if (lower.includes('.json') || lower.includes('manifest') || lower.includes('.webmanifest')) return 'json';
+        if (lower.match(/\.(png|jpg|jpeg|gif|webp|svg|ico|avif|bmp|woff2?|ttf|eot|otf|mp4|webm|pdf)$/i)) return 'asset';
+        return 'asset';
     }
     
-    async function fetchAndAnalyze() {
-        let url = targetUrlInput.value.trim();
-        if (!url) {
-            setStatus('❌ 请输入网址', 'error');
-            return;
-        }
+    function toAbsoluteUrl(href, baseUrl) {
+        if (!href || href === '') return null;
+        if (href.startsWith('http://') || href.startsWith('https://')) return href;
+        if (href.startsWith('//')) return 'https:' + href;
+        try {
+            return new URL(href, baseUrl).href;
+        } catch(e) { return null; }
+    }
+    
+    // 加载URL到iframe
+    function loadUrl(url) {
+        if (!url) return;
         if (!url.startsWith('http')) {
             url = 'https://' + url;
-            targetUrlInput.value = url;
         }
+        currentIframeUrl = url;
+        urlInput.value = url;
+        browserFrame.src = url;
+        setStatus(`🌐 正在加载: ${url}，登录后点击「抓取当前页面资源」`);
         
-        const cookieCount = Object.keys(savedCookies).length;
-        setStatus(`⏳ 智能抓取中... ${cookieCount > 0 ? `(携带 ${cookieCount} 个Cookie)` : '(无Cookie模式)'}`, 'info');
-        
-        try {
-            const html = await fetchViaProxySmart(url, buildCookieString(), 0);
-            setStatus(`✅ 获取成功，正在解析资源...`, 'success');
-            const assets = extractResourcesFromHTML(html, url);
-            
-            if (assets.length === 0) {
-                setStatus(`⚠️ 未发现资源链接，页面可能为空或需要登录`, 'error');
-                currentAssets = [];
-            } else {
-                currentAssets = assets;
-                setStatus(`✅ 抓取完成！共 ${assets.length} 个资源 (JS:${assets.filter(a=>a.type==='js').length}, CSS:${assets.filter(a=>a.type==='css').length}, JSON:${assets.filter(a=>a.type==='json').length})`, 'success');
-                updateUI();
-            }
-        } catch (err) {
-            console.error(err);
-            setStatus(`❌ 抓取失败: ${err.message}。建议：1.点击「自动捕获当前登录态」2.更换代理`, 'error');
-        }
+        // 延迟后尝试读取Cookie
+        setTimeout(() => refreshCookieDisplay(), 2000);
     }
     
-    // 测试代理功能
-    async function testProxy() {
-        setStatus(`🔍 测试代理连通性...`, 'info');
-        const testUrl = 'https://httpbin.org/get';
+    // iframe加载完成事件
+    browserFrame.addEventListener('load', () => {
         try {
-            const result = await fetchViaProxySmart(testUrl, '', 0);
-            if (result && result.length > 20) {
-                setStatus(`✅ 代理工作正常！`, 'success');
-            } else {
-                setStatus(`❌ 代理返回异常`, 'error');
+            const loc = browserFrame.contentWindow.location.href;
+            if (loc && loc !== 'about:blank') {
+                urlInput.value = loc;
+                currentIframeUrl = loc;
             }
         } catch(e) {
-            setStatus(`❌ 代理测试失败: ${e.message}`, 'error');
+            // 跨域时无法获取URL
         }
-    }
+        // 尝试读取Cookie
+        setTimeout(() => refreshCookieDisplay(), 500);
+    });
     
     function updateUI() {
-        let js=0, css=0, json=0, asset=0;
+        let js = 0, css = 0, json = 0, asset = 0;
         currentAssets.forEach(a => {
-            if(a.type === 'js') js++;
-            else if(a.type === 'css') css++;
-            else if(a.type === 'json') json++;
+            if (a.type === 'js') js++;
+            else if (a.type === 'css') css++;
+            else if (a.type === 'json') json++;
             else asset++;
         });
         document.getElementById('totalCount').innerText = currentAssets.length;
@@ -532,12 +517,12 @@
     function renderList() {
         const container = document.getElementById('resourceList');
         let filtered = [...currentAssets];
-        if(currentFilter === 'js') filtered = filtered.filter(a => a.type === 'js');
-        else if(currentFilter === 'css') filtered = filtered.filter(a => a.type === 'css');
-        else if(currentFilter === 'json') filtered = filtered.filter(a => a.type === 'json');
-        else if(currentFilter === 'asset') filtered = filtered.filter(a => a.type === 'asset');
+        if (currentFilter === 'js') filtered = filtered.filter(a => a.type === 'js');
+        else if (currentFilter === 'css') filtered = filtered.filter(a => a.type === 'css');
+        else if (currentFilter === 'json') filtered = filtered.filter(a => a.type === 'json');
+        else if (currentFilter === 'asset') filtered = filtered.filter(a => a.type === 'asset');
         
-        if(filtered.length === 0) {
+        if (filtered.length === 0) {
             container.innerHTML = `<div class="empty-state">📭 暂无${currentFilter !== 'all' ? currentFilter.toUpperCase() : ''}资源</div>`;
             return;
         }
@@ -569,31 +554,53 @@
             btn.addEventListener('click', (e) => {
                 const action = btn.getAttribute('data-action');
                 const url = btn.getAttribute('data-url');
-                if(action === 'open') window.open(url, '_blank');
-                else if(action === 'copy') {
-                    navigator.clipboard.writeText(url).then(() => setStatus(`✅ 已复制: ${url.substring(0,60)}`, 'success'));
+                if (action === 'open') window.open(url, '_blank');
+                else if (action === 'copy') {
+                    navigator.clipboard.writeText(url).then(() => setStatus(`✅ 已复制: ${url.substring(0, 60)}`));
                 }
             });
         });
     }
     
-    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]);
+    }
+    
+    // 新窗口打开当前iframe的URL（解决跨域限制）
+    function openInNewWindow() {
+        let url = urlInput.value.trim();
+        if (!url) {
+            setStatus('❌ 请输入网址', true);
+            return;
+        }
+        if (!url.startsWith('http')) url = 'https://' + url;
+        window.open(url, '_blank');
+        setStatus(`✅ 已在新窗口打开: ${url}，登录后请复制HTML源码粘贴到下方`);
+        
+        // 显示一个提示框让用户粘贴HTML
+        const userHtml = prompt('登录完成后，请在此粘贴页面HTML源码（Ctrl+A全选后Ctrl+C复制）:\n\n提示：在新窗口按F12 → Elements → 右键html标签 → Copy → Copy outerHTML');
+        if (userHtml && userHtml.trim()) {
+            setStatus(`🔍 正在解析粘贴的HTML...`);
+            const assets = extractResourcesFromHTML(userHtml, url);
+            if (assets.length > 0) {
+                currentAssets = assets;
+                updateUI();
+                setStatus(`✅ 解析成功！共 ${assets.length} 个资源`, false);
+            } else {
+                setStatus(`⚠️ 未发现资源`, true);
+            }
+        }
+    }
     
     // 事件绑定
-    fetchBtn.addEventListener('click', fetchAndAnalyze);
-    testProxyBtn.addEventListener('click', testProxy);
-    captureLoginCookiesBtn.addEventListener('click', () => {
-        autoCaptureCookies();
-    });
-    clearSessionBtn.addEventListener('click', () => {
-        savedCookies = {};
-        saveCookies();
-        cookieStatusSpan.innerHTML = '🔐 未检测到登录态';
-        cookieStatusSpan.style.background = '';
-        setStatus('✅ 已清除所有Cookie会话', 'success');
-        loginHintDiv.innerHTML = '会话已清除，如需登录态请重新捕获';
-        setTimeout(() => { if(loginHintDiv.innerHTML.includes('会话已清除')) loginHintDiv.innerHTML = ''; }, 2000);
-    });
+    goBtn.addEventListener('click', () => loadUrl(urlInput.value));
+    urlInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') loadUrl(urlInput.value); });
+    backBtn.addEventListener('click', () => { try { browserFrame.contentWindow.history.back(); } catch(e) { setStatus('无法后退', true); } });
+    forwardBtn.addEventListener('click', () => { try { browserFrame.contentWindow.history.forward(); } catch(e) { setStatus('无法前进', true); } });
+    refreshBtn.addEventListener('click', () => { try { browserFrame.contentWindow.location.reload(); } catch(e) { browserFrame.src = browserFrame.src; } });
+    captureBtn.addEventListener('click', captureFromIframe);
+    refreshCookieBtn.addEventListener('click', refreshCookieDisplay);
     
     // 过滤器
     document.querySelectorAll('.filter-btn').forEach(btn => {
@@ -605,16 +612,19 @@
         });
     });
     
-    // 初始化：尝试从localStorage加载已有cookie
-    loadSavedCookies();
+    // 添加新窗口打开按钮到工具栏
+    const newWindowBtn = document.createElement('button');
+    newWindowBtn.textContent = '🔗 新窗口打开';
+    newWindowBtn.style.background = '#8b5cf6';
+    newWindowBtn.onclick = openInNewWindow;
+    document.querySelector('.browser-toolbar').appendChild(newWindowBtn);
     
-    // 自动检测提示
+    // 初始化加载示例
     setTimeout(() => {
-        if (Object.keys(savedCookies).length === 0) {
-            loginHintDiv.innerHTML = '💡 如需抓取登录后内容，请先在目标网站登录，然后点击上方「自动捕获当前登录态」按钮';
-            setTimeout(() => { if(loginHintDiv.innerHTML.includes('请先在目标网站登录')) loginHintDiv.innerHTML = ''; }, 8000);
+        if (!browserFrame.src || browserFrame.src === 'about:blank') {
+            loadUrl('https://httpbin.org/html');
         }
-    }, 1000);
+    }, 500);
 </script>
 </body>
 </html>
